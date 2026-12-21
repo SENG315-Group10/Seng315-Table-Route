@@ -1,0 +1,79 @@
+name: table-route
+x-common: &common
+  restart: unless-stopped
+  environment: &environment
+    SERVICE_TOKEN: ${SERVICE_TOKEN:?Run python tools/configure.py first}
+    HOST: 0.0.0.0
+    PORT: "8080"
+    RESTAURANT_URL: http://restaurant:8080
+    ORDER_URL: http://order:8080
+    DELIVERY_URL: http://delivery:8080
+  networks:
+    - service-network
+x-backend: &backend
+  <<: *common
+  environment:
+    <<: *environment
+    # One PostgreSQL server; each service uses only its own schema (restaurant_service, order_service, delivery_service).
+    DATABASE_URL: postgresql://table_route:${POSTGRES_PASSWORD:-table_route}@postgres:5432/table_route
+  depends_on:
+    postgres:
+      condition: service_healthy
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: table_route
+      POSTGRES_USER: table_route
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-table_route}
+    # Published on localhost only, so run_local.py and the tests can use it too.
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U table_route -d table_route"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - service-network
+  restaurant:
+    <<: *backend
+    build:
+      context: .
+      args:
+        SERVICE_NAME: restaurant
+  order:
+    <<: *backend
+    build:
+      context: .
+      args:
+        SERVICE_NAME: order
+  delivery:
+    <<: *backend
+    build:
+      context: .
+      args:
+        SERVICE_NAME: delivery
+  gateway:
+    <<: *common
+    build:
+      context: .
+      args:
+        SERVICE_NAME: gateway
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      restaurant:
+        condition: service_healthy
+      order:
+        condition: service_healthy
+      delivery:
+        condition: service_healthy
+volumes:
+  postgres-data:
+networks:
+  service-network:
+    driver: bridge

@@ -9,14 +9,9 @@ artifacts/docker-results.json
 artifacts/previews/
 artifacts/preview-data/
 artifacts/redesign/
-.impeccable/review/
 dist/
 
 .browsers/
-.github/modernize/
-
-.codex/web-pro/node_modules/
-.agents/skills/impeccable/scripts/bin/
 
 .env.*
 *.db*

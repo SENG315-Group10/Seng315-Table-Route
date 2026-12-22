@@ -1,4 +1,5 @@
-# Render FREE plan: four independently deployed web services and one free PostgreSQL database.
+# Render FREE plan: four independently deployed web services. DATABASE_URL points to an existing
+# PostgreSQL database (one free database per workspace); the services use their own schemas in it.
 # The application is a public classroom sandbox; use fictional details only.
 #
 # Free-plan limits (see docs/DEPLOYMENT.md):
@@ -7,12 +8,6 @@
 #   The backend APIs still reject every request without the shared SERVICE_TOKEN (except /health).
 # - The free database expires 30 days after creation.
 # - Set the three actual HTTPS origins in the shared group after provisioning (docs/DEPLOYMENT.md).
-databases:
-  - name: table-route-group10-db
-    plan: free
-    region: frankfurt
-    databaseName: table_route
-    user: table_route
 envVarGroups:
   - name: table-route-group10-shared
     envVars:
@@ -41,9 +36,7 @@ services:
     envVars:
       - fromGroup: table-route-group10-shared
       - key: DATABASE_URL
-        fromDatabase:
-          name: table-route-group10-db
-          property: connectionString
+        sync: false
     buildFilter:
       paths: [services/restaurant/**, common/**, service.py, requirements.txt]
   - type: web
@@ -57,9 +50,7 @@ services:
     envVars:
       - fromGroup: table-route-group10-shared
       - key: DATABASE_URL
-        fromDatabase:
-          name: table-route-group10-db
-          property: connectionString
+        sync: false
     buildFilter:
       paths: [services/delivery/**, common/**, service.py, requirements.txt]
   - type: web
@@ -73,9 +64,7 @@ services:
     envVars:
       - fromGroup: table-route-group10-shared
       - key: DATABASE_URL
-        fromDatabase:
-          name: table-route-group10-db
-          property: connectionString
+        sync: false
       # Free services have no shell. These accounts are created at startup if they do not exist yet.
       # Render asks for the values when the Blueprint is created. Never commit real passwords.
       - key: ADMIN_USERNAME

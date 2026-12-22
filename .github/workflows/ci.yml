@@ -1,0 +1,47 @@
+name: Verify services and browser
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: table_route
+          POSTGRES_USER: table_route
+          POSTGRES_PASSWORD: table_route
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U table_route -d table_route"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://table_route:table_route@127.0.0.1:5432/table_route
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: python tools/run_tests.py
+      - run: python tools/browser_check.py
+      - run: python tools/configure.py
+      - run: docker compose config -q
+      # The job's PostgreSQL already uses port 5432, so the Compose database publishes on 5433 here.
+      - run: sed -i 's/127.0.0.1:5432:5432/127.0.0.1:5433:5432/' compose.yaml
+      - run: docker compose up -d --build --wait
+      - run: python tools/smoke_live.py http://127.0.0.1:8080
+      - if: always()
+        run: docker compose down
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-evidence
+          path: artifacts/

@@ -5,7 +5,8 @@
 - Local Python and browser verification: run the checks in [TESTING.md](TESTING.md) to generate results in artifacts/.
 - See [verification](TESTING.md) for the Docker checks. Running the container workflow writes `artifacts/docker-results.json` and temporarily restarts services.
 - GitHub repository: https://github.com/SENG315-Group10/Seng315-Table-Route
-- Public application URL: not deployed yet.
+- Public application URL: https://table-route-group10-web.onrender.com
+- Readiness check: https://table-route-group10-web.onrender.com/health/ready
 
 ## Data storage: PostgreSQL, one schema per service
 
@@ -15,7 +16,7 @@ Tables are created automatically on first start. Locally and in Docker, PostgreS
 
 ## Render: free plan
 
-The supplied render.yaml uses only Render's **free** plan: four web services (one per microservice) and one free Render Postgres database. Each service still has its own start command, build filter and deployment, so a single service can be redeployed without touching the others.
+The supplied render.yaml uses only Render's **free** plan: four web services, one for the gateway and one for each backend. The Blueprint does not create a database. The three backends connect to an existing PostgreSQL database through `DATABASE_URL`, because a workspace can hold only one free Render Postgres database. Each service still has its own start command, build filter and deployment, so a single service can be redeployed without touching the others.
 
 Free-plan limits from [Render's documentation](https://render.com/docs/free):
 
@@ -33,13 +34,13 @@ Steps:
 1. Check that main contains every service contribution and render.yaml.
 2. Connect that repository to the intended Render workspace.
 3. Choose **New → Blueprint** and select the repository and main branch.
-4. Render asks for `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `PLATFORM_USERNAME` and `PLATFORM_PASSWORD` for the Order service. Enter your own values; do not commit them. The restaurant owner account is assigned to `ADMIN_RESTAURANT` (r1).
-5. Apply. Wait for the database and all four services to finish deploying.
+4. Render asks for `DATABASE_URL` on each of the three backends. Enter the connection string of the same existing PostgreSQL database for all three. It also asks for `ADMIN_USERNAME`, `ADMIN_PASSWORD`, `PLATFORM_USERNAME` and `PLATFORM_PASSWORD` for the Order service. Enter your own values; do not commit them. The restaurant owner account is assigned to `ADMIN_RESTAURANT` (r1).
+5. Apply. Wait for all four services to finish deploying.
 6. In Render, copy the public HTTPS origin of each backend directly from its dashboard. In the shared environment group `table-route-group10-shared`, add `RESTAURANT_URL`, `ORDER_URL` and `DELIVERY_URL` using the matching origins. Omit paths and trailing slashes. Verify all three belong to your workspace before saving. Redeploy all four services with the updated group. During initial setup, /health can succeed while /health/ready is still unavailable.
 7. Open the public URL of table-route-group10-web. If a page reports a service as unavailable right after waking, wait a minute and reload.
 8. Run `python tools/smoke_live.py https://ACTUAL-GATEWAY-URL`.
 9. Sign in with the configured owner account, and verify checkout in a separate customer session.
-10. Record the actual public URL here.
+10. Record the public URL under Current status.
 
 Before a live demonstration, open the site a few minutes early so every service is awake.
 

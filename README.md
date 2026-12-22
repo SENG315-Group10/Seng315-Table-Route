@@ -2,6 +2,14 @@
 
 SENG315 Group 10 • Online food delivery platform
 
+**Live application:** https://table-route-group10-web.onrender.com
+
+| Member | Main responsibility |
+| --- | --- |
+| Mert Samet Kurtuluş | API Gateway and Order |
+| Metin Mert Öztoprak | Restaurant and storefront |
+| Kağan Karkı | Delivery and deployment |
+
 Customers browse eight restaurants, place single-restaurant orders and track delivery. Owners manage menus and kitchen tickets. The platform administrator manages restaurants and owner access.
 
 | Process | Responsibilities | PostgreSQL schema |
